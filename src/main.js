@@ -46,3 +46,8 @@ if (data.hasOwnProperty('site')) {
         onlineConfig(config.configKey, { 'site': JSON.stringify(site.shortcutData) });
     });
 }
+
+// 检查并设置 amapKey
+if (data.hasOwnProperty('amapKey') && data.amapKey) {
+    config.amapKey = data.amapKey;
+}

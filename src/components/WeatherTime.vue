@@ -67,6 +67,8 @@ const timeInterval = ref(null);
 
 // 天气数据
 const weatherData = ref(null);
+// 天气数据
+const weatherData = ref(null);
 const weatherKey = import.meta.env.VITE_WEATHER_KEY;
 
 // 更新时间
@@ -76,7 +78,10 @@ const updateTimeData = () => {
 
 // 获取天气数据
 const getWeatherData = async () => {
-  if (!weatherKey) {
+const getWeatherData = async () => {
+  // 优先使用 store 中的 key，否则使用 env 中的 key
+  const currentKey = set.amapKey || weatherKey;
+  if (!currentKey) {
     return $message.warning("请配置天气 Key");
   }
   // 当前时间戳
@@ -90,12 +95,12 @@ const getWeatherData = async () => {
   const timeDifference = currentTime - lastWeatherData.lastFetchTime;
   // 是否超出 5 分钟
   if (timeDifference >= 5 * 60 * 1000) {
-    const adCodeResult = await getAdcode(weatherKey);
+    const adCodeResult = await getAdcode(currentKey);
     if (adCodeResult.infocode !== "10000") {
       return $message.error("地区查询失败");
     }
     // 获取天气数据
-    const weatherResult = await getWeather(weatherKey, adCodeResult.adcode);
+    const weatherResult = await getWeather(currentKey, adCodeResult.adcode);
     if (weatherResult.infocode !== "10000") {
       return $message.error("地区查询失败");
     }
@@ -118,9 +123,13 @@ const getWeatherData = async () => {
 
 // 监听配置发生改变
 watch(
-  () => [set.showZeroTime, set.use12HourFormat],
+  () => [set.showZeroTime, set.use12HourFormat, set.amapKey],
   () => {
     updateTimeData();
+    // 只有当 key 变化或者其他相关配置变化导致需要重新获取时才获取，这里简单起见统一调用
+    if (set.amapKey) {
+       getWeatherData();
+    }
   },
 );
 
