@@ -67,8 +67,6 @@ const timeInterval = ref(null);
 
 // 天气数据
 const weatherData = ref(null);
-// 天气数据
-const weatherData = ref(null);
 const weatherKey = import.meta.env.VITE_WEATHER_KEY;
 
 // 更新时间
@@ -77,7 +75,6 @@ const updateTimeData = () => {
 };
 
 // 获取天气数据
-const getWeatherData = async () => {
 const getWeatherData = async () => {
   // 优先使用 store 中的 key，否则使用 env 中的 key
   const currentKey = set.amapKey || weatherKey;
