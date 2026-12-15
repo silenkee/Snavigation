@@ -47,6 +47,20 @@ export const getSearchSuggestions = async (keyWord) => {
 };
 
 /**
+ * 获取必应每日壁纸列表
+ * https://api.feidol.com/services/daily-bing?lang=cn
+ * @param {String} lang - 语言，默认 cn
+ */
+export const getDailyBing = async (lang = "cn") => {
+  return axios({
+    method: "GET",
+    url: "https://api.feidol.com/services/daily-bing",
+    params: { lang },
+    timeout: 10000,
+  });
+};
+
+/**
  * 获取/设置 远程配置
  * @param {String} key 
  * @param {Object} data 
