@@ -1,7 +1,7 @@
 <template>
   <div :class="status.siteStatus !== 'normal' ? 'cover focus' : 'cover'">
+    <!-- 加载阶段也渲染壁纸（位于启动页磨砂层下方），便于启动页退场时自然过渡 -->
     <img
-      v-show="status.imgLoadStatus"
       class="background"
       alt="background"
       :src="bgUrl"

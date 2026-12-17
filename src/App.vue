@@ -2,10 +2,10 @@
   <Provider>
     <!-- 壁纸 -->
     <Cover @loadComplete="loadComplete" />
-    <!-- 主界面 -->
-    <Transition name="fade" mode="out-in">
+    <!-- 主界面 / 加载界面 -->
+    <Transition name="fade">
       <main
-        v-if="status.imgLoadStatus"
+        v-if="!loadingVisible"
         tabindex="0"
         id="main"
         :class="`main-${status.siteStatus}`"
@@ -51,20 +51,18 @@
           </div>
         </Transition>
       </main>
-      <div v-else id="loading">
-        <img src="/icon/logo.png" alt="logo" class="logo" />
-        <span class="tip">开发中</span>
-      </div>
+      <LoadingScreen v-else :ready="bootReady" />
     </Transition>
   </Provider>
 </template>
 
 <script setup>
-import { onMounted, nextTick, watch, ref } from "vue";
+import { onMounted, onBeforeUnmount, nextTick, watch, ref, computed } from "vue";
 import { statusStore, setStore } from "@/stores";
 import { getGreeting } from "@/utils/timeTools";
 import Provider from "@/components/Provider.vue";
 import Cover from "@/components/Cover.vue";
+import LoadingScreen from "@/components/LoadingScreen.vue";
 import WeatherTime from "@/components/WeatherTime.vue";
 import SearchInp from "@/components/SearchInput/SearchInp.vue";
 import AllFunc from "@/components/AllFunc/AllFunc.vue";
@@ -83,8 +81,36 @@ const mainContextmenu = (event) => {
   status.setSiteStatus("box");
 };
 
-// 加载完成事件
+// 启动页最短展示时长，保证开场动画完整播放
+const MIN_BOOT_TIME = 1400;
+const bootReady = ref(false);
+const minBootDone = ref(false);
+const loadingVisible = computed(() => !(bootReady.value && minBootDone.value));
+let bootTimer = null;
+let bootFallbackTimer = null;
+
+// 壁纸加载完成事件（动画结束）
 const loadComplete = () => {
+  clearTimeout(bootFallbackTimer);
+  bootReady.value = true;
+};
+
+// 壁纸就绪后若动画事件未触发，兜底放行
+watch(
+  () => status.imgLoadStatus,
+  (loaded) => {
+    if (!loaded) return;
+    clearTimeout(bootFallbackTimer);
+    bootFallbackTimer = setTimeout(() => {
+      bootReady.value = true;
+    }, 1300);
+  },
+  { immediate: true },
+);
+
+// 启动完成 → 进入主界面
+watch(loadingVisible, (visible) => {
+  if (visible) return;
   nextTick().then(() => {
     mainClickable.value = true;
     $message.info(getGreeting() + "，" + welcomeText, {
@@ -92,7 +118,7 @@ const loadComplete = () => {
       duration: 3000,
     });
   });
-};
+});
 
 // 全局键盘事件
 const mainPressKeyboard = (event) => {
@@ -121,12 +147,19 @@ watch(
 
 onMounted(() => {
   changeThemeType(set.themeType);
+  bootTimer = setTimeout(() => {
+    minBootDone.value = true;
+  }, MIN_BOOT_TIME);
+});
+
+onBeforeUnmount(() => {
+  clearTimeout(bootTimer);
+  clearTimeout(bootFallbackTimer);
 });
 </script>
 
 <style lang="scss" scoped>
-#main,
-#loading {
+#main {
   position: absolute;
   top: 0;
   left: 0;
@@ -198,16 +231,21 @@ onMounted(() => {
     }
   }
 }
-#loading {
-  color: var(--main-text-color);
-  .logo {
-    width: 100px;
-    height: 100px;
-    margin-bottom: 24px;
-    animation: logo-breathe 3s infinite alternate;
-  }
-  .tip {
-    font-size: 20px;
-  }
+// 启动页退场：缩放 + 轻微虚化淡出，与主界面交叉溶解
+#loading.fade-leave-active {
+  transition:
+    opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.5s ease;
+}
+#loading.fade-leave-to {
+  opacity: 0;
+  transform: scale(1.035);
+  filter: blur(6px);
+}
+
+// 主界面入场
+#main.fade-enter-active {
+  transition: opacity 0.45s ease 0.06s;
 }
 </style>
